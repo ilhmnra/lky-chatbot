@@ -18,8 +18,10 @@ FOLLOW_UP = re.compile(
 )
 
 
-def load_sources():
+def load_sources(*, include_additional=True):
     documents = json.loads((ROOT / "data/sources.json").read_text(encoding="utf-8"))
+    if include_additional:
+        documents.extend(json.loads((ROOT / "data/additional-sources.json").read_text(encoding="utf-8")))
     if len({row["id"] for row in documents}) != len(documents):
         raise ValueError("Duplicate source IDs")
     return documents

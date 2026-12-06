@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import json
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean
@@ -11,8 +12,9 @@ from .retrieval import EMBEDDING_MODEL, ROOT, SourceIndex, load_sources, search_
 METHODS = ("bm25", "hybrid")
 
 
-def load_cases():
-    return json.loads((ROOT / "data/evaluation.json").read_text(encoding="utf-8"))
+def load_cases(suite="regression"):
+    name = "fresh-evaluation.json" if suite == "fresh" else "evaluation.json"
+    return json.loads((ROOT / "data" / name).read_text(encoding="utf-8"))
 
 
 def measure(ranked, expected):
@@ -56,47 +58,90 @@ def write_report(path, result):
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def digest(path):
+    return hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()
+
+
+def evaluate_live(args):
+    baseline_path = ROOT / "results/live-evaluation.json"
+    all_suites = ("regression", "fresh") if args.suite == "all" else (args.suite,)
+    model = Gemini(args.model)
+    result = {
+        "model": args.model,
+        "retrieval": args.retrieval,
+        "run_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generator_prompt_sha256": digest(ROOT / "prompts/chat-system.txt"),
+        "verifier_prompt_sha256": digest(ROOT / "prompts/verify-system.txt"),
+        "baseline_corpus_sha256": digest(ROOT / "data/sources.json"),
+        "additional_corpus_sha256": digest(ROOT / "data/additional-sources.json"),
+        "baseline_report_sha256": digest(baseline_path),
+        "cases": [],
+    }
+    for suite in all_suites:
+        documents = load_sources(include_additional=suite == "fresh")
+        by_id = {record["id"]: record for record in documents}
+        # The paired run uses exactly the original draft and retrieved source pack.
+        index = None
+        if suite == "regression":
+            baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+            if baseline["model"] != args.model or baseline["retrieval"] != args.retrieval:
+                raise ValueError("Regression uses the same model and retriever as the recorded baseline.")
+            if baseline["corpus_sha256"] != result["baseline_corpus_sha256"]:
+                raise ValueError("Regression corpus has changed since the baseline.")
+            baseline_cases = {row["id"]: row for row in baseline["cases"]}
+        else:
+            index = SourceIndex(documents, semantic=args.retrieval == "hybrid")
+        chat = Chat(index, model, args.retrieval)
+        for case in load_cases(suite):
+            if args.case and case["id"] not in args.case:
+                continue
+            row = {"id": case["id"], "suite": suite, "question": case["question"],
+                   "previous_questions": case.get("previous_questions", []),
+                   "expected_angle": case["angle"], "trace": {}}
+            started = time.monotonic()
+            try:
+                if suite == "regression":
+                    original = baseline_cases[case["id"]]
+                    if original["question"] != row["question"] or original["previous_questions"] != row["previous_questions"]:
+                        raise ValueError(f"The recorded question changed for {case['id']}.")
+                    draft = original["result"]
+                    payload = {"question": row["question"], "previous_questions": row["previous_questions"],
+                               "sources": [by_id[key] for key in draft["retrieved_ids"]]}
+                    row["result"] = chat.review_answer(payload, draft, trace=row["trace"])
+                else:
+                    row["result"] = chat.answer(row["question"], row["previous_questions"], trace=row["trace"])
+                row["angle_match"] = row["result"]["angle"] == case["angle"]
+            except (ChatUnavailable, ValueError) as error:
+                row["error"] = str(error)
+            row["seconds"] = round(time.monotonic() - started, 2)
+            result["cases"].append(row)
+            print(f"{suite}/{case['id']}: {row.get('result', {}).get('grounding_status', row.get('error'))}",
+                  flush=True)
+            write_report(args.output, result)
+    return int(any("error" in row for row in result["cases"]))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run the LKY retrieval or answer evaluation")
     parser.add_argument("stage", choices=("retrieval", "live"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--retrieval", choices=METHODS, default=DEFAULT_RETRIEVAL)
-    parser.add_argument("--smoke", action="store_true", help="Use five representative live cases")
+    parser.add_argument("--suite", choices=("all", "regression", "fresh"), default="all")
+    parser.add_argument("--case", action="append", help="Run only these case IDs")
     args = parser.parse_args()
-    cases = load_cases()
-    index = SourceIndex(load_sources(), semantic=args.stage == "retrieval" or args.retrieval == "hybrid")
     if args.stage == "retrieval":
-        result = benchmark(index, cases)
+        index = SourceIndex(load_sources(include_additional=False), semantic=True)
+        result = benchmark(index, load_cases())
         write_report(args.output, result)
         print(json.dumps({"selected": result["selected"], **result["summary"]}, indent=2))
         return 0
-
-    chat = Chat(index, Gemini(args.model), args.retrieval)
-    result = {
-        "model": args.model,
-        "retrieval": args.retrieval,
-        "run_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "system_prompt_sha256": hashlib.sha256(chat.system.encode()).hexdigest(),
-        "corpus_sha256": hashlib.sha256((ROOT / "data/sources.json").read_bytes()).hexdigest(),
-        "cases": [],
-    }
-    smoke_ids = {"separation", "working-language", "language-follow-up", "modern-ai", "missing-evidence"}
-    for case in cases:
-        if args.smoke and case["id"] not in smoke_ids:
-            continue
-        row = {"id": case["id"], "question": case["question"],
-               "previous_questions": case.get("previous_questions", []),
-               "expected_angle": case["angle"]}
-        try:
-            row["result"] = chat.answer(case["question"], row["previous_questions"])
-            row["angle_match"] = row["result"]["angle"] == case["angle"]
-        except ChatUnavailable as error:
-            row["error"] = str(error)
-        result["cases"].append(row)
-        print(f"{case['id']}: {row.get('angle_match', row.get('error'))}", flush=True)
-        write_report(args.output, result)
-    return int(any("error" in row for row in result["cases"]))
+    if args.case:
+        suites = ("regression", "fresh") if args.suite == "all" else (args.suite,)
+        known = {case["id"] for suite in suites for case in load_cases(suite)}
+        if set(args.case) - known:
+            parser.error("Every requested case must be in the selected suite.")
+    return evaluate_live(args)
 
 
 if __name__ == "__main__":

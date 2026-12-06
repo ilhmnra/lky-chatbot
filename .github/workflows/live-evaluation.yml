@@ -3,18 +3,14 @@ name: Live Gemini evaluation
 on:
   workflow_dispatch:
     inputs:
-      model:
-        description: Gemini API model
+      suite:
+        description: Evaluation suite
         type: choice
-        default: gemini-3.1-flash-lite
+        default: all
         options:
-          - gemini-3.6-flash
-          - gemini-3.1-flash-lite
-          - gemini-3.8-flash
-      smoke:
-        description: Run five representative cases
-        type: boolean
-        default: false
+          - all
+          - regression
+          - fresh
 
 permissions:
   contents: read
@@ -33,16 +29,13 @@ jobs:
       - name: Run the benchmark against Gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          LKY_MODEL: ${{ inputs.model }}
-          LKY_SMOKE: ${{ inputs.smoke }}
+          LKY_SUITE: ${{ inputs.suite }}
         run: |
           test -n "$GEMINI_API_KEY" || { echo "GEMINI_API_KEY repository secret is required"; exit 1; }
-          args=()
-          if [ "$LKY_SMOKE" = 'true' ]; then args+=(--smoke); fi
-          python -m lky_chat.evaluate live --model "$LKY_MODEL" --output .runs/live-evaluation.json "${args[@]}"
+          python -m lky_chat.evaluate live --suite "$LKY_SUITE" --output .runs/grounding-evaluation.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: live-evaluation
-          path: .runs/live-evaluation.json
+          name: grounding-evaluation
+          path: .runs/grounding-evaluation.json
           if-no-files-found: ignore

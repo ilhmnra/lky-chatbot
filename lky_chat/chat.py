@@ -5,6 +5,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from .grounding import answer_units, review_schema, validate_review
 from .retrieval import ROOT, search_query
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
@@ -29,6 +30,7 @@ ANSWER_SCHEMA = {
     },
     "required": ["angle", "points"],
 }
+REVIEW_SCHEMA = review_schema(ANSWER_SCHEMA)
 
 
 class ChatUnavailable(Exception):
@@ -41,7 +43,7 @@ class Gemini:
         if re.fullmatch(r"gemini-[a-zA-Z0-9.-]+", name) is None:
             raise ValueError("Expected a Gemini API model ID")
 
-    def generate(self, system, payload):
+    def generate(self, system, payload, *, schema=ANSWER_SCHEMA):
         key = os.environ.get("GEMINI_API_KEY")
         if not key:
             raise ChatUnavailable("Set GEMINI_API_KEY before using live chat.")
@@ -52,7 +54,7 @@ class Gemini:
                 "maxOutputTokens": 2500,
                 "thinkingConfig": {"thinkingLevel": "low"},
                 "responseMimeType": "application/json",
-                "responseJsonSchema": ANSWER_SCHEMA,
+                "responseJsonSchema": schema,
             },
         }).encode()
         request = Request(
@@ -113,13 +115,15 @@ def validate_answer(answer, documents):
 
 
 class Chat:
-    def __init__(self, index, model, method=DEFAULT_RETRIEVAL):
+    def __init__(self, index, model, method=DEFAULT_RETRIEVAL, *, verify=True):
         self.index = index
         self.model = model
         self.method = method
+        self.verify = verify
         self.system = (ROOT / "prompts/chat-system.txt").read_text(encoding="utf-8")
+        self.review_system = (ROOT / "prompts/verify-system.txt").read_text(encoding="utf-8")
 
-    def answer(self, question, previous_questions=()):
+    def answer(self, question, previous_questions=(), *, trace=None):
         if not isinstance(question, str) or not 1 <= len(question.strip()) <= 600:
             raise ValueError("Enter a question of 1 to 600 characters.")
         if not isinstance(previous_questions, (list, tuple)) or len(previous_questions) > 2:
@@ -129,24 +133,63 @@ class Chat:
         question = question.strip()
         query = search_query(question, previous_questions)
         documents = self.index.search(query, method=self.method)
-        if documents:
-            payload = {"question": question, "previous_questions": list(previous_questions), "sources": documents}
-            response = self.model.generate(self.system, payload)
+        if not documents:
+            return self._result(self._insufficient(), documents, "no_sources")
+        payload = {"question": question, "previous_questions": list(previous_questions), "sources": documents}
+        response = self.model.generate(self.system, payload)
+        try:
+            draft = validate_answer(response, documents)
+        except ValueError as error:
+            raise ChatUnavailable(f"The answer could not be shown. {error}.") from None
+        if draft["angle"] == "insufficient":
+            return self._result(self._insufficient(), documents, "insufficient")
+        if not self.verify:
+            return self._result(draft, documents, "unreviewed")
+        return self.review_answer(payload, draft, trace=trace)
+
+    def review_answer(self, payload, draft, *, trace=None):
+        documents = payload["sources"]
+        draft = validate_answer(draft, documents)
+        if trace is None:
+            trace = {}
+        trace.update({"draft": draft, "reviews": []})
+        if draft["angle"] == "insufficient":
+            return self._result(self._insufficient(), documents, "insufficient")
+
+        candidate = draft
+        for allow_rewrite in (True, False):
+            units = answer_units(candidate)
+            review_input = {**payload, "draft": candidate, "units": units, "allow_rewrite": allow_rewrite}
             try:
-                answer = validate_answer(response, documents)
+                raw_report = self.model.generate(self.review_system, review_input, schema=REVIEW_SCHEMA)
+                report = validate_review(raw_report, units, candidate, documents, allow_rewrite=allow_rewrite)
+            except (ChatUnavailable, ValueError) as error:
+                trace["reviews"].append({"units": units, "error": str(error)})
+                return self._result(self._insufficient(), documents, "review_unavailable")
+            trace["reviews"].append({"units": units, **report})
+            if report["passed"]:
+                status = "reviewed" if allow_rewrite else "revised_and_reviewed"
+                return self._result(candidate, documents, status)
+            if not report["rewrite"]:
+                break
+            try:
+                candidate = validate_answer(report["rewrite"][0], documents)
             except ValueError as error:
-                raise ChatUnavailable(f"The answer could not be shown. {error}.") from None
-            if answer["angle"] == "insufficient":
-                # Keep the model's decision; avoid publishing unsupported details in its explanation.
-                answer["points"] = [{"text": INSUFFICIENT_TEXT, "source_ids": []}]
-        else:
-            answer = {
-                "angle": "insufficient",
-                "points": [{"text": INSUFFICIENT_TEXT, "source_ids": []}],
-            }
+                trace["rewrite_error"] = str(error)
+                break
+            if candidate["angle"] == "insufficient":
+                break
+        return self._result(self._insufficient(), documents, "unsupported_after_review")
+
+    @staticmethod
+    def _insufficient():
+        return {"angle": "insufficient", "points": [{"text": INSUFFICIENT_TEXT, "source_ids": []}]}
+
+    def _result(self, answer, documents, grounding_status):
         cited = {key for point in answer["points"] for key in point["source_ids"]}
         return {
             **answer,
+            "grounding_status": grounding_status,
             "retrieval": self.method,
             "retrieved_ids": [document["id"] for document in documents],
             "sources": [document for document in documents if document["id"] in cited],

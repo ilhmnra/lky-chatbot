@@ -10,9 +10,22 @@ class StubModel:
         self.response = response
         self.payload = None
 
-    def generate(self, system, payload):
+    def generate(self, system, payload, **kwargs):
         self.payload = payload
         return self.response
+
+
+class ScriptedModel:
+    def __init__(self, *responses):
+        self.responses = iter(responses)
+        self.requests = []
+
+    def generate(self, system, payload, **kwargs):
+        self.requests.append(payload)
+        response = next(self.responses)
+        if isinstance(response, Exception):
+            raise response
+        return response
 
 
 class ChatTests(unittest.TestCase):
@@ -26,8 +39,12 @@ class ChatTests(unittest.TestCase):
         self.assertTrue({"speech", "memoir", "article"}.issubset(kinds))
         cases = load_cases()
         self.assertEqual(len(cases), 16)
+        fresh = load_cases("fresh")
+        self.assertEqual(len(fresh), 8)
+        self.assertTrue({case["id"] for case in cases}.isdisjoint(case["id"] for case in fresh))
+        self.assertEqual(sum(case["angle"] == "insufficient" for case in fresh), 2)
         self.assertEqual(len({case["id"] for case in cases}), len(cases))
-        self.assertTrue(all(set(case["expected"]) <= self.index.documents.keys() for case in cases))
+        self.assertTrue(all(set(case["expected"]) <= self.index.documents.keys() for case in cases + fresh))
 
     def test_follow_up_and_topic_switch(self):
         previous = ["Why did you pick English as our working language?"]
@@ -40,7 +57,7 @@ class ChatTests(unittest.TestCase):
             {"text": "English linked us to a wider world.", "source_ids": ["working-language"]}
         ]})
         question = "Why keep English as the working language?"
-        result = Chat(self.index, model, "bm25").answer(question)
+        result = Chat(self.index, model, "bm25", verify=False).answer(question)
         self.assertEqual(model.payload["question"], question)
         self.assertEqual([row["id"] for row in result["sources"]], ["working-language"])
         self.assertTrue(result["sources"][0]["url"].startswith("https://www.pmo.gov.sg/"))
@@ -92,6 +109,66 @@ class ChatTests(unittest.TestCase):
     def test_metrics_distinguish_partial_recall_from_first_relevant_rank(self):
         self.assertEqual(measure(["c", "a", "d"], ["a", "b"]), {"recall": 0.5, "mrr": 0.5})
         self.assertIsNone(measure(["a"], []))
+
+
+class GroundingTests(unittest.TestCase):
+    def setUp(self):
+        self.documents = load_sources()
+        self.index = SourceIndex(self.documents)
+        self.source = next(record for record in self.documents if record["id"] == "working-language")
+        self.question = "Why keep English as the working language?"
+        self.good = self.draft("English offered a common language.")
+        self.bad = self.draft("English alone guaranteed Singapore's survival.")
+
+    def draft(self, text):
+        return {"angle": "documented", "points": [{"text": text, "source_ids": [self.source["id"]]}]}
+
+    def review(self, verdict="supported", *, span=None, rewrite=(), unit=1):
+        return {"checks": [{"unit": unit, "verdict": verdict, "reason": "Check the language passage.",
+                            "evidence": [{"source_id": self.source["id"],
+                                          "span": self.source["quote"] if span is None else span}]}],
+                "rewrite": list(rewrite)}
+
+    def test_rewrite_is_checked_in_a_second_request(self):
+        model = ScriptedModel(self.bad, self.review("overstates", rewrite=[self.good]), self.review())
+        trace = {}
+        result = Chat(self.index, model, "bm25").answer(self.question, trace=trace)
+        self.assertEqual(result["grounding_status"], "revised_and_reviewed")
+        self.assertEqual(result["points"], self.good["points"])
+        self.assertEqual(len(model.requests), 3)
+        self.assertFalse(model.requests[-1]["allow_rewrite"])
+        self.assertEqual(trace["reviews"][0]["checks"][0]["verdict"], "overstates")
+
+    def test_second_failure_does_not_show_any_unchecked_rewrite(self):
+        model = ScriptedModel(self.bad, self.review("overstates", rewrite=[self.good]),
+                              self.review("overstates", rewrite=[self.good]))
+        result = Chat(self.index, model, "bm25").answer(self.question)
+        self.assertEqual(result["grounding_status"], "unsupported_after_review")
+        self.assertEqual(result["points"], [{"text": INSUFFICIENT_TEXT, "source_ids": []}])
+        self.assertEqual(len(model.requests), 3)
+
+    def test_fake_evidence_or_missing_sentence_fails_closed(self):
+        for draft, review in (
+            (self.good, self.review(span="Invented passage.")),
+            (self.draft("English offered a common language. This guaranteed future prosperity."), self.review()),
+            (self.good, self.review(unit=2)),
+        ):
+            with self.subTest(review=review, draft=draft):
+                result = Chat(self.index, ScriptedModel(draft, review), "bm25").answer(self.question)
+                self.assertEqual(result["grounding_status"], "review_unavailable")
+                self.assertEqual(result["angle"], "insufficient")
+                self.assertFalse(result["sources"])
+
+    def test_interpretation_requires_evidence_and_an_analogy(self):
+        draft = {**self.good, "angle": "interpretation"}
+        result = Chat(self.index, ScriptedModel(draft, self.review()), "bm25").answer(self.question)
+        self.assertEqual(result["grounding_status"], "unsupported_after_review")
+
+    def test_provider_error_does_not_publish_the_draft(self):
+        result = Chat(self.index, ScriptedModel(self.good, ChatUnavailable("Provider unavailable.")),
+                      "bm25").answer(self.question)
+        self.assertEqual(result["grounding_status"], "review_unavailable")
+        self.assertEqual(result["angle"], "insufficient")
 
 
 if __name__ == "__main__":

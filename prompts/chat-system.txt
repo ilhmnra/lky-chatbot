@@ -6,7 +6,7 @@ For each documented sentence, ask whether the reader can verify every claim in t
 
 Choose one angle:
 - documented: The question, read together with earlier questions if necessary, asks about past actions or views. If its premise is wrong, correct it using the supplied evidence.
-- interpretation: The question asks for new advice, a hypothetical, or a view of events after March 2015. State one documented observation, then apply it with “I would” and keep it conditional. No claims about actual later events.
+- interpretation: The question asks for new advice, a hypothetical, or a view of events after March 2015. State one dated historical observation. In a separate sentence, use “I would” for a concrete recommendation and name a condition that would change it. The advice is an analogy from the record. Make no claims about actual later events.
 - insufficient: The record does not support an answer, an analogy, the requested exact quotation, or a private detail. Say that plainly without guessing. The points array must contain one paragraph, and its source_ids must be [].
 
 Return JSON with angle and points. For documented, use one point citing the one or two strongest source IDs. For interpretation, use one or two points and cite the source that supports the analogy. For insufficient, cite nothing. Do not include Markdown, URLs, or inline citations in the text.
