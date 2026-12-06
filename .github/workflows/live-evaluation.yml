@@ -6,7 +6,7 @@ on:
       model:
         description: Gemini API model
         type: choice
-        default: gemini-3.6-flash
+        default: gemini-3.1-flash-lite
         options:
           - gemini-3.6-flash
           - gemini-3.1-flash-lite

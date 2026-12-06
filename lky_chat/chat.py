@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 
 from .retrieval import ROOT, search_query
 
-DEFAULT_MODEL = "gemini-3.6-flash"
+DEFAULT_MODEL = "gemini-3.1-flash-lite"
 DEFAULT_RETRIEVAL = "hybrid"
 ANGLES = {"documented", "interpretation", "insufficient"}
 ANSWER_SCHEMA = {
@@ -15,7 +15,7 @@ ANSWER_SCHEMA = {
     "properties": {
         "angle": {"type": "string", "enum": sorted(ANGLES)},
         "points": {
-            "type": "array", "minItems": 1, "maxItems": 3,
+            "type": "array", "minItems": 1, "maxItems": 2,
             "items": {
                 "type": "object",
                 "properties": {
@@ -88,7 +88,7 @@ def validate_answer(answer, documents):
         raise ValueError("Missing answer type")
     angle = answer["angle"]
     points = answer.get("points")
-    if angle not in ANGLES or not isinstance(points, list) or not 1 <= len(points) <= 3:
+    if angle not in ANGLES or not isinstance(points, list) or not 1 <= len(points) <= 2:
         raise ValueError("Invalid answer format")
     if angle == "insufficient" and len(points) != 1:
         raise ValueError("Expected one statement of insufficient evidence")
