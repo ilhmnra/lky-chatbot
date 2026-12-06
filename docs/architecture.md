@@ -17,7 +17,7 @@ flowchart LR
 | Evidence | Each curated passage records a stable ID, source type, title, publisher, date, locator, and URL. The editorial note paraphrases the surrounding context. A separate field preserves the original excerpt when included. |
 | Retrieval | BM25 preserves names and exact wording. BGE Small English matches semantic paraphrases. Reciprocal rank fusion combines ranks with a constant of 60. Five records fit comfortably in the prompt. |
 | Follow-ups | A referential question such as “What about…” also searches the immediately preceding question. Both earlier prompts can clarify the model's context. Historical claims still require source evidence. |
-| Generation | Gemini 3.6 Flash returns a typed answer and source IDs for each paragraph. The user payload uses `question`, `previous_questions`, and `sources`. The model's structured output includes an angle and one to three cited paragraphs, or one evidence-limit response. |
+| Generation | Gemini 3.1 Flash-Lite returns a typed answer and source IDs for each paragraph. The user payload uses `question`, `previous_questions`, and `sources`. The model's structured output includes an angle and one or two cited paragraphs, or one evidence-limit response. |
 | Validation | Python rejects unknown or unretrieved citation IDs, raw model-generated URLs, invalid answer types, and missing citations. The UI attaches metadata from the source catalog. Valid citation IDs show provenance. Semantic support still requires reading each cited note or excerpt. |
 | Failure | Without a key the UI offers replay. An unavailable model shows an explicit error, and invalid citations prevent that generated answer from appearing. Transient provider failures receive bounded retries. |
 
@@ -36,4 +36,4 @@ The selection case about Lee's childhood school transfer illustrates the trade-o
 
 ## Answer review
 
-The live runner records the exact questions, the selected retrieval method, the returned paragraphs and their source IDs, and the run's model and prompt hash. Automated angle matching checks the declared type. A separate human-readable audit compares each paragraph to its cited evidence and checks that the answer handles the case-specific premise or boundary. Results from this small benchmark describe the submitted run.
+The live runner records the exact questions, the selected retrieval method, the returned paragraphs and their source IDs, and hashes of the prompt and corpus. Automated angle matching checks the declared type. A separate human-readable audit compares each paragraph to its cited evidence and checks that the answer handles the case-specific premise or boundary. Results from this small benchmark describe the submitted run.

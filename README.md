@@ -27,6 +27,8 @@ python -m lky_chat.serve --ask-key
 
 The first live start downloads the BGE embedding model. All passages are indexed locally. Gemini receives the current question, up to two earlier questions, and the five retrieved source records. Conversation state lives in the open browser page.
 
+The default model is Gemini 3.1 Flash-Lite. It completed the 16-case run on the free tier after Gemini 3.6 Flash encountered timeouts and rate limits. The small evidence pack and structured response suit a low-latency model. [Gemini model documentation](https://aistudio.google.com/docs/models/gemini-3.1-flash-lite)
+
 ## Reproduce the checks
 
 ~~~shell
