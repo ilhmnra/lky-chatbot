@@ -27,10 +27,10 @@ The 16 cases contain six retrieval-selection questions and ten holdout questions
 
 | Split | BM25 recall@5 | Hybrid recall@5 | BM25 MRR@5 | Hybrid MRR@5 |
 | --- | ---: | ---: | ---: | ---: |
-| Selection, six scored cases | .833 | 1.000 | .833 | .917 |
-| Holdout, nine scored cases | .889 | 1.000 | .759 | .722 |
+| Selection, six scored cases | .833 | 1.000 | .833 | .889 |
+| Holdout, nine scored cases | .889 | 1.000 | .759 | .787 |
 
-I chose hybrid on the selection set. On the holdout set it recovered every labeled source, with a modest loss in first-hit ranking relative to BM25. For this small curated corpus, the observed gain means the answer model receives the relevant evidence more often. It does not guarantee the model will cite or interpret that evidence correctly.
+I chose hybrid on the selection set. On the holdout set it recovered every labeled source and slightly improved the average first-hit rank. The answer review separately measures how Gemini uses the retrieved evidence.
 
 The selection case about Lee's childhood school transfer illustrates the trade-off. Exact vocabulary was sparse because the question asks to “change schools,” while the source note describes moving to Telok Kurau English School. The published results preserve the top-five IDs for both methods so the difference is inspectable. [Source record and ranked output](../results/retrieval.json)
 

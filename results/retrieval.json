@@ -11,7 +11,7 @@
       "hybrid": {
         "questions": 6,
         "recall_at_5": 1.0,
-        "mrr_at_5": 0.9167
+        "mrr_at_5": 0.8889
       }
     },
     "holdout": {
@@ -23,7 +23,7 @@
       "hybrid": {
         "questions": 9,
         "recall_at_5": 1.0,
-        "mrr_at_5": 0.7222
+        "mrr_at_5": 0.787
       }
     }
   },
@@ -62,15 +62,15 @@
         "bm25": [
           "trade",
           "serangoon",
+          "memoir-homes",
           "university",
-          "east-asia-summit",
-          "integration"
+          "east-asia-summit"
         ],
         "hybrid": [
           "trade",
           "serangoon",
-          "east-asia-summit",
           "memoir-homes",
+          "east-asia-summit",
           "workers"
         ]
       },
@@ -119,12 +119,13 @@
       "split": "selection",
       "rankings": {
         "bm25": [
-          "integration"
+          "integration",
+          "memoir-homes"
         ],
         "hybrid": [
           "integration",
-          "memoir-school",
           "memoir-homes",
+          "memoir-school",
           "university",
           "population"
         ]
@@ -136,7 +137,7 @@
         },
         "hybrid": {
           "recall": 1.0,
-          "mrr": 0.5
+          "mrr": 0.3333333333333333
         }
       }
     },
@@ -205,8 +206,7 @@
         "bm25": [
           "separation-interview",
           "east-asia-summit",
-          "university",
-          "memoir-homes"
+          "university"
         ],
         "hybrid": [
           "separation-interview",
@@ -234,8 +234,8 @@
         "bm25": [
           "pacific",
           "trade",
-          "memoir-homes",
           "east-asia-summit",
+          "memoir-homes",
           "separation-interview"
         ],
         "hybrid": [
@@ -266,10 +266,10 @@
         ],
         "hybrid": [
           "integration",
-          "memoir-homes",
           "mandarin",
           "memoir-school",
-          "serangoon"
+          "serangoon",
+          "university"
         ]
       },
       "metrics": {
@@ -289,14 +289,15 @@
       "rankings": {
         "bm25": [
           "workers",
+          "memoir-homes",
           "trade"
         ],
         "hybrid": [
-          "trade",
           "workers",
+          "trade",
+          "memoir-homes",
           "population",
-          "pacific",
-          "memoir-homes"
+          "pacific"
         ]
       },
       "metrics": {
@@ -306,7 +307,7 @@
         },
         "hybrid": {
           "recall": 1.0,
-          "mrr": 0.5
+          "mrr": 1.0
         }
       }
     },
@@ -321,8 +322,8 @@
         "hybrid": [
           "population",
           "working-language",
-          "trade",
           "memoir-homes",
+          "trade",
           "pacific"
         ]
       },
@@ -345,15 +346,15 @@
           "mandarin",
           "working-language",
           "memoir-school",
-          "memoir-homes",
-          "integration"
+          "integration",
+          "university"
         ],
         "hybrid": [
           "mandarin",
           "working-language",
           "memoir-school",
           "integration",
-          "memoir-homes"
+          "separation-interview"
         ]
       },
       "metrics": {
@@ -372,15 +373,15 @@
       "split": "holdout",
       "rankings": {
         "bm25": [
-          "integration",
           "workers",
+          "integration",
           "university",
           "pacific",
           "trade"
         ],
         "hybrid": [
-          "integration",
           "pacific",
+          "integration",
           "workers",
           "university",
           "trade"
@@ -402,16 +403,15 @@
       "split": "holdout",
       "rankings": {
         "bm25": [
-          "memoir-homes",
           "separation-interview",
           "trade"
         ],
         "hybrid": [
-          "memoir-homes",
           "separation-interview",
           "trade",
           "university",
-          "pacific"
+          "pacific",
+          "east-asia-summit"
         ]
       },
       "metrics": {
@@ -421,7 +421,7 @@
         },
         "hybrid": {
           "recall": 1.0,
-          "mrr": 0.25
+          "mrr": 0.3333333333333333
         }
       }
     },
@@ -441,7 +441,7 @@
           "working-language",
           "memoir-school",
           "serangoon",
-          "pacific"
+          "trade"
         ]
       },
       "metrics": {
