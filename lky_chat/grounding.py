@@ -31,6 +31,8 @@ REVIEW_SCHEMA = {
 OFFICIAL_ACTION = re.compile(r"\b(?:mandated|enacted|outlawed|legislated|decreed)\b", re.I)
 OFFICIAL_EVIDENCE = re.compile(r"\b(?:mandat\w*|enact\w*|outlaw\w*|legislat\w*|decree\w*|compulsory)\b", re.I)
 WEALTH_METRIC = re.compile(r"\bper[- ](?:capita|person)\s+wealth\b", re.I)
+CERTAINTY = re.compile(r"\b(?:ensured|guaranteed|only (?:reliable|way|reason|cause))\b", re.I)
+CONDITIONAL = re.compile(r"\b(?:if|unless|provided that|as long as)\b", re.I)
 REQUEST_DATE = re.compile(
     r"\b(?:asked|requested|applied|petitioned)\b[^.!?;]{0,90}\bin\s+"
     r"((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4})\b",
@@ -71,6 +73,8 @@ def precision_issue(sentence, evidence):
         return "Distinguish proposing or advocating a policy from formally imposing it."
     if WEALTH_METRIC.search(sentence) and not WEALTH_METRIC.search(combined):
         return "Use the source's metric. Per-capita output or income is not per-capita wealth."
+    if CERTAINTY.search(sentence) and not CERTAINTY.search(combined):
+        return "Report the stated contribution or possibility without making it a guarantee or exclusive cause."
     request = REQUEST_DATE.search(sentence)
     if request and not any(
         match and match.group(1).casefold() == request.group(1).casefold()
@@ -120,9 +124,6 @@ def validate_review(report, units, answer, documents):
         accepted = verdict in ("supported", "inference")
         if accepted and not anchors:
             raise ValueError("A supported statement had no evidence span.")
-        point_sources = answer["points"][unit_by_id[unit_id]["point"]]["source_ids"]
-        if accepted and not all(anchor["source_id"] in point_sources for anchor in anchors):
-            raise ValueError("A supported statement did not cite its evidence in the answer.")
         if verdict == "inference" and answer["angle"] != "interpretation":
             raise ValueError("An inference appeared in a historical reconstruction.")
         if verdict == "supported":
@@ -136,14 +137,17 @@ def validate_review(report, units, answer, documents):
     passed = all(check["verdict"] in ("supported", "inference") for check in verified)
     structure_error = ""
     if passed and answer["angle"] == "interpretation":
-        dated = any(
+        dated = [
+            check["unit"] for check in verified if (
             check["verdict"] == "supported"
             and any(re.search(r"\b" + re.escape(sources[anchor["source_id"]]["date"][:4]) + r"\b",
                               unit_by_id[check["unit"]]["text"])
                     for anchor in check["evidence"])
-            for check in verified
-        )
-        passed = dated and any(check["verdict"] == "inference" for check in verified)
+            )
+        ]
+        inference = [check["unit"] for check in verified if check["verdict"] == "inference"]
+        passed = bool(dated and inference and min(dated) < min(inference)
+                      and any(CONDITIONAL.search(unit_by_id[key]["text"]) for key in inference))
         if not passed:
             structure_error = "Use a dated historical observation followed by a separate conditional recommendation."
     return {"checks": verified, "passed": passed, "structure_error": structure_error}

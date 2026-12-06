@@ -179,6 +179,14 @@ class Chat:
             trace["reviews"].append({"units": units, **report})
             if report["passed"]:
                 status = "reviewed" if allow_rewrite else "revised_and_reviewed"
+                point_sources = [dict() for _ in candidate["points"]]
+                for check in report["checks"]:
+                    point = units[check["unit"] - 1]["point"]
+                    point_sources[point].update(dict.fromkeys(anchor["source_id"] for anchor in check["evidence"]))
+                candidate = {**candidate, "points": [
+                    {**point, "source_ids": list(sources)}
+                    for point, sources in zip(candidate["points"], point_sources, strict=True)
+                ]}
                 result = self._result(candidate, documents, status)
                 result["evidence"] = list({
                     (anchor["source_id"], anchor["span"]): anchor

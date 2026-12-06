@@ -46,8 +46,10 @@ The source audit flagged claims that went beyond what the retrieved records coul
 
 ## Claim verification benchmarks
 
-The paired regression uses the exact baseline draft and retrieved source pack per question. The same Gemini model reviews the draft in a separate request, and may suggest one revision for a second review. The three added primary sources appear only in the eight-case fresh suite. Its questions and expectations were fixed before the first run. The fresh suite was rerun after debugging the verifier and request pacing.
+The paired regression uses the exact baseline draft and retrieved source pack per question. The same Gemini model reviews the draft in a separate request. A rejected draft gets one rewrite and a second review. The three added primary sources appear only in the eight-case fresh suite. Its questions and expectations were fixed before the first run. The fresh suite was rerun after debugging the verifier and request pacing.
 
 A grounded, substantive answer has to answer the question, preserve each material claim's meaning and qualification, and ground any interpretation in a dated source with a conditional next step. The count uses all answerable questions in its denominator. Transport failures and unnecessary abstentions count as uncovered cases. Correct evidence-limit responses count separately on the unsupported questions.
 
 Targets were set before generation at 13 of 15 answerable regression cases, five of six fresh answerable cases, and correct abstention on both fresh unsupported questions.
+
+The first live verifier caught overclaims about the language campaign and foreign labor but hit five rate-limited cases. Later attempts paced requests and stopped asking the model to retype evidence. The verifier instead selects IDs for spans cut directly from the source. A separate comparison checks that every selected ID resolves to the cited record and every sentence receives a verdict. [First verifier run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47615325154) · [Paced run with copied spans](https://github.com/ilhmnra/lky-chatbot/actions/runs/47615564996)

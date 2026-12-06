@@ -9,7 +9,7 @@ flowchart LR
     G --> V["Independently review every numbered sentence"]
     V --> P["Check source IDs, coverage, and exact evidence spans"]
     P -->|Pass| A["First-person answer and source notes"]
-    P -->|Repairable failure| W["One revised draft"]
+    P -->|Repairable failure| W["One rewrite from the editor's feedback"]
     W --> V
     P -->|Unresolved failure| U["Evidence-limit response"]
 ~~~
@@ -23,8 +23,8 @@ flowchart LR
 | Follow-ups | A referential question such as “What about…” also searches the immediately preceding question. Both earlier prompts can clarify the model's context. Historical claims still require source evidence. |
 | Generation | Gemini 3.1 Flash-Lite returns a typed answer and source IDs for each paragraph. The user payload uses `question`, `previous_questions`, and `sources`. The model's structured output includes an angle and one or two cited paragraphs, or one evidence-limit response. |
 | Validation | Python rejects unknown or unretrieved citation IDs, raw model-generated URLs, invalid answer types, and missing citations. The UI attaches metadata from the source catalog. For an insufficient-evidence decision, the program renders fixed wording to avoid adding unsupported details. Valid IDs show provenance. The source audit checks semantic support. |
-| Source review | A separate request checks every clause in each numbered sentence. A supported sentence needs an exact span from its cited record. An interpretation needs both a documented observation and a clearly hypothetical application. Python verifies coverage and literal span membership; the model judges whether the evidence entails the claim. |
-| Revision | The reviewer can suggest one draft when it finds a problem. That draft goes through the same review with further rewriting disabled. An invalid or unavailable review and an unresolved revision withhold the draft. |
+| Source review | A separate request checks every clause in each numbered sentence. The reviewer selects passage IDs for exact spans from the cited records. Python checks coverage, IDs, and the underlying text. It also checks dated observations in interpretations and flags selected shifts in metric, official action, and request dates. The model judges whether the passages support the surrounding claims. |
+| Revision | After a failed check, Gemini gets one rewrite using the flagged wording and the original evidence. A separate request reviews the rewrite. An invalid or unavailable review and an unresolved revision withhold the draft. |
 | Failure | Without a key the UI offers replay. Transient provider failures receive bounded retries. A verifier outage is recorded separately from an evidence-based abstention. |
 
 ## Retrieval benchmark

@@ -2,6 +2,7 @@ import unittest
 
 from lky_chat.chat import Chat, ChatUnavailable, INSUFFICIENT_TEXT, validate_answer
 from lky_chat.evaluate import load_cases, measure
+from lky_chat.grounding import precision_issue
 from lky_chat.retrieval import SourceIndex, load_sources, search_query
 
 
@@ -184,6 +185,13 @@ class GroundingTests(unittest.TestCase):
         self.assertEqual(Chat(self.index, model, "bm25").answer(self.question, trace=trace)["grounding_status"],
                          "revised_and_reviewed")
         self.assertIn("formally imposing", trace["reviews"][0]["checks"][0]["reason"])
+
+    def test_precision_checks_preserve_the_metric_and_the_action_attached_to_a_date(self):
+        records = self.index.documents
+        self.assertIn("metric", precision_issue("China's per-capita wealth was lower.", [records["pacific"]["note"]]))
+        self.assertIn("request", precision_issue("I asked to move schools in January 1930.",
+                                                [records["memoir-school"]["note"]]))
+        self.assertFalse(precision_issue("I moved schools in January 1930.", [records["memoir-school"]["note"]]))
 
     def test_provider_error_does_not_publish_the_draft(self):
         result = Chat(self.index, ScriptedModel(self.good, ChatUnavailable("Provider unavailable.")),
