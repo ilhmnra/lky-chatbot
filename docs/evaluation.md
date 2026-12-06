@@ -17,9 +17,9 @@ The first revision explicitly asked the model to preserve scope and uncertainty.
 
 The [initial Flash-Lite run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47613722936), [initial answer trace](../results/initial-live-evaluation.json), and [intermediate run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47613956111) record those observations. These repeated answer runs are a prompt regression exercise on the same questions. The retrieval holdout measures a separate comparison between BM25 and hybrid retrieval.
 
-## Final run
+## Recorded baseline
 
-The final run completed all 16 cases. All 16 passed the structural and answer-type checks. The application’s unsupported response used the fixed evidence-limit message without citations after Gemini classified the request for a private diary quotation as unsupported.
+The recorded baseline completed all 16 cases. All 16 passed the structural and answer-type checks. The application’s unsupported response used the fixed evidence-limit message without citations after Gemini classified the request for a private diary quotation as unsupported.
 
 The source audit found nine answers supported at the requested level of precision. Seven need wording review. For this audit, a response needs review when any material detail, time reference, or level of certainty goes beyond its supplied records.
 
@@ -42,4 +42,12 @@ The source audit found nine answers supported at the requested level of precisio
 | False premise | **Supported.** Corrects the roles of national working English and shared Mandarin within the Chinese community. |
 | Missing evidence | **Supported.** Gives the fixed evidence limit with no quotation or source citation. |
 
-The improved boundary handling and narrower answers make the source trail easier to review. Claim-level support still varies, especially when a question invites the model to infer a broader strategy from a short note. [Final run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47614276255) · [Raw answer trace](../results/live-evaluation.json)
+The source audit flagged claims that went beyond what the retrieved records could show. [Baseline run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47614276255) · [Baseline answer trace](../results/live-evaluation.json)
+
+## Claim verification benchmarks
+
+The paired regression uses the exact baseline draft and retrieved source pack per question. The same Gemini model reviews the draft in a separate request, and may suggest one revision for a second review. The three added primary sources appear only in the eight-case fresh suite. Its questions and expectations were fixed before the first run. The fresh suite was rerun after debugging the verifier and request pacing.
+
+A grounded, substantive answer has to answer the question, preserve each material claim's meaning and qualification, and ground any interpretation in a dated source with a conditional next step. The count uses all answerable questions in its denominator. Transport failures and unnecessary abstentions count as uncovered cases. Correct evidence-limit responses count separately on the unsupported questions.
+
+Targets were set before generation at 13 of 15 answerable regression cases, five of six fresh answerable cases, and correct abstention on both fresh unsupported questions.

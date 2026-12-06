@@ -60,15 +60,22 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif self.path == "/api/status":
             self.json_response(200, {"live": bool(os.environ.get("GEMINI_API_KEY")), "model": self.server.model})
         elif self.path == "/api/examples":
-            report = ROOT / "results/live-evaluation.json"
+            report = ROOT / "results/grounding-evaluation.json"
+            if report.is_file():
+                selected = {"working-language", "language-follow-up", "salary-guarantee",
+                            "digital-coalition", "unpublished-letter"}
+            else:
+                report = ROOT / "results/live-evaluation.json"
+                selected = {"trade-diversification", "racial-conflict", "false-premise",
+                            "career-advice", "missing-evidence"}
             if not report.is_file():
                 self.json_response(200, {"cases": []})
                 return
             evidence = json.loads(report.read_text(encoding="utf-8"))
-            selected = {"trade-diversification", "racial-conflict", "false-premise", "career-advice", "missing-evidence"}
             self.json_response(200, {
                 "model": evidence["model"],
-                "cases": [row for row in evidence["cases"] if row["id"] in selected and "result" in row],
+                "cases": [row for row in evidence["cases"] if row["id"] in selected
+                          and row.get("angle_match")],
             })
         else:
             self.json_response(404, {"error": "Page not found."})

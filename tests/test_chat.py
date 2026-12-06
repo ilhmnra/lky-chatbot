@@ -123,36 +123,34 @@ class GroundingTests(unittest.TestCase):
     def draft(self, text):
         return {"angle": "documented", "points": [{"text": text, "source_ids": [self.source["id"]]}]}
 
-    def review(self, verdict="supported", *, span=None, rewrite=(), unit=1):
+    def review(self, verdict="supported", *, span_id="quote", unit=1):
         return {"checks": [{"unit": unit, "verdict": verdict, "reason": "Check the language passage.",
-                            "evidence": [{"source_id": self.source["id"],
-                                          "span": self.source["quote"] if span is None else span}]}],
-                "rewrite": list(rewrite)}
+                            "evidence": [{"source_id": self.source["id"], "span_id": span_id}]}]}
 
     def test_rewrite_is_checked_in_a_second_request(self):
-        model = ScriptedModel(self.bad, self.review("overstates", rewrite=[self.good]), self.review())
+        model = ScriptedModel(self.bad, self.review("overstates"), self.good, self.review())
         trace = {}
         result = Chat(self.index, model, "bm25").answer(self.question, trace=trace)
         self.assertEqual(result["grounding_status"], "revised_and_reviewed")
         self.assertEqual(result["points"], self.good["points"])
         self.assertEqual(result["evidence"], [{
-            "source_id": self.source["id"], "field": "quote", "span": self.source["quote"],
+            "source_id": self.source["id"], "field": "quote", "span": self.source["quote"], "span_id": "quote",
         }])
-        self.assertEqual(len(model.requests), 3)
-        self.assertFalse(model.requests[-1]["allow_rewrite"])
+        self.assertEqual(len(model.requests), 4)
+        self.assertIn("revision_context", model.requests[2])
+        self.assertNotIn("revision_context", model.requests[-1])
         self.assertEqual(trace["reviews"][0]["checks"][0]["verdict"], "overstates")
 
     def test_second_failure_does_not_show_any_unchecked_rewrite(self):
-        model = ScriptedModel(self.bad, self.review("overstates", rewrite=[self.good]),
-                              self.review("overstates", rewrite=[self.good]))
+        model = ScriptedModel(self.bad, self.review("overstates"), self.good, self.review("overstates"))
         result = Chat(self.index, model, "bm25").answer(self.question)
         self.assertEqual(result["grounding_status"], "unsupported_after_review")
         self.assertEqual(result["points"], [{"text": INSUFFICIENT_TEXT, "source_ids": []}])
-        self.assertEqual(len(model.requests), 3)
+        self.assertEqual(len(model.requests), 4)
 
     def test_fake_evidence_or_missing_sentence_fails_closed(self):
         for draft, review in (
-            (self.good, self.review(span="Invented passage.")),
+            (self.good, self.review(span_id="invented-passage")),
             (self.draft("English offered a common language. This guaranteed future prosperity."), self.review()),
             (self.good, self.review(unit=2)),
         ):
@@ -164,8 +162,28 @@ class GroundingTests(unittest.TestCase):
 
     def test_interpretation_requires_evidence_and_an_analogy(self):
         draft = {**self.good, "angle": "interpretation"}
-        result = Chat(self.index, ScriptedModel(draft, self.review()), "bm25").answer(self.question)
+        result = Chat(self.index, ScriptedModel(draft, self.review(), draft, self.review()), "bm25").answer(self.question)
         self.assertEqual(result["grounding_status"], "unsupported_after_review")
+
+    def test_interpretation_requires_the_source_year_in_its_historical_statement(self):
+        for year, expected in (("2011", "reviewed"), ("2012", "unsupported_after_review")):
+            with self.subTest(year=year):
+                draft = {**self.draft(
+                    f"In {year} I described English as a common platform. "
+                    "I would use a shared language if communication remained a barrier."
+                ), "angle": "interpretation"}
+                report = self.review()
+                report["checks"].extend(self.review("inference", unit=2)["checks"])
+                result = Chat(self.index, ScriptedModel(draft, report, draft, report), "bm25").answer(self.question)
+                self.assertEqual(result["grounding_status"], expected)
+
+    def test_quote_does_not_turn_advocacy_into_an_official_action(self):
+        draft = self.draft("I mandated that English become the working language.")
+        trace = {}
+        model = ScriptedModel(draft, self.review(), self.good, self.review())
+        self.assertEqual(Chat(self.index, model, "bm25").answer(self.question, trace=trace)["grounding_status"],
+                         "revised_and_reviewed")
+        self.assertIn("formally imposing", trace["reviews"][0]["checks"][0]["reason"])
 
     def test_provider_error_does_not_publish_the_draft(self):
         result = Chat(self.index, ScriptedModel(self.good, ChatUnavailable("Provider unavailable.")),

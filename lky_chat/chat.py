@@ -5,7 +5,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from .grounding import answer_units, review_schema, validate_review
+from .grounding import REVIEW_SCHEMA, answer_units, evidence_spans, validate_review
 from .retrieval import ROOT, search_query
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
@@ -30,7 +30,6 @@ ANSWER_SCHEMA = {
     },
     "required": ["angle", "points"],
 }
-REVIEW_SCHEMA = review_schema(ANSWER_SCHEMA)
 
 
 class ChatUnavailable(Exception):
@@ -169,10 +168,11 @@ class Chat:
         candidate = draft
         for allow_rewrite in (True, False):
             units = answer_units(candidate)
-            review_input = {**payload, "draft": candidate, "units": units, "allow_rewrite": allow_rewrite}
+            review_sources = [{**document, "evidence_spans": evidence_spans(document)} for document in documents]
+            review_input = {**payload, "sources": review_sources, "draft": candidate, "units": units}
             try:
                 raw_report = self.model.generate(self.review_system, review_input, schema=REVIEW_SCHEMA)
-                report = validate_review(raw_report, units, candidate, documents, allow_rewrite=allow_rewrite)
+                report = validate_review(raw_report, units, candidate, documents)
             except (ChatUnavailable, ValueError) as error:
                 trace["reviews"].append({"units": units, "error": str(error)})
                 return self._result(self._insufficient(), documents, "review_unavailable")
@@ -185,13 +185,19 @@ class Chat:
                     for check in report["checks"] for anchor in check["evidence"]
                 }.values())
                 return result
-            if not report["rewrite"]:
+            if not allow_rewrite:
                 break
+            context = {"draft": candidate, "issues": [
+                check["reason"] for check in report["checks"]
+                if check["verdict"] in ("overstates", "insufficient")
+            ], "structure_error": report["structure_error"]}
             try:
-                candidate = validate_answer(report["rewrite"][0], documents)
-            except ValueError as error:
+                rewrite = self.model.generate(self.system, {**payload, "revision_context": context})
+                candidate = validate_answer(rewrite, documents)
+            except (ChatUnavailable, ValueError) as error:
                 trace["rewrite_error"] = str(error)
-                break
+                return self._result(self._insufficient(), documents, "review_unavailable")
+            trace["rewrite"] = candidate
             if candidate["angle"] == "insufficient":
                 break
         return self._result(self._insufficient(), documents, "unsupported_after_review")
