@@ -1,0 +1,483 @@
+{
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "selected": "hybrid",
+  "summary": {
+    "selection": {
+      "bm25": {
+        "questions": 6,
+        "recall_at_5": 0.8333,
+        "mrr_at_5": 0.8333
+      },
+      "hybrid": {
+        "questions": 6,
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.9167
+      }
+    },
+    "holdout": {
+      "bm25": {
+        "questions": 9,
+        "recall_at_5": 0.8889,
+        "mrr_at_5": 0.7593
+      },
+      "hybrid": {
+        "questions": 9,
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.7222
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "separation",
+      "split": "selection",
+      "rankings": {
+        "bm25": [
+          "serangoon",
+          "separation-interview"
+        ],
+        "hybrid": [
+          "serangoon",
+          "separation-interview",
+          "trade",
+          "east-asia-summit",
+          "memoir-school"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "trade-diversification",
+      "split": "selection",
+      "rankings": {
+        "bm25": [
+          "trade",
+          "serangoon",
+          "university",
+          "east-asia-summit",
+          "integration"
+        ],
+        "hybrid": [
+          "trade",
+          "serangoon",
+          "east-asia-summit",
+          "memoir-homes",
+          "workers"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "working-language",
+      "split": "selection",
+      "rankings": {
+        "bm25": [
+          "working-language",
+          "mandarin",
+          "memoir-school",
+          "university"
+        ],
+        "hybrid": [
+          "working-language",
+          "mandarin",
+          "memoir-school",
+          "university",
+          "integration"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "school-switch",
+      "split": "selection",
+      "rankings": {
+        "bm25": [
+          "integration"
+        ],
+        "hybrid": [
+          "integration",
+          "memoir-school",
+          "memoir-homes",
+          "university",
+          "population"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 0.0,
+          "mrr": 0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 0.5
+        }
+      }
+    },
+    {
+      "id": "forecasts",
+      "split": "selection",
+      "rankings": {
+        "bm25": [
+          "university",
+          "pacific",
+          "memoir-homes",
+          "separation-interview",
+          "trade"
+        ],
+        "hybrid": [
+          "university",
+          "pacific",
+          "memoir-homes",
+          "separation-interview",
+          "trade"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "summit-host",
+      "split": "selection",
+      "rankings": {
+        "bm25": [
+          "east-asia-summit",
+          "trade",
+          "pacific"
+        ],
+        "hybrid": [
+          "east-asia-summit",
+          "trade",
+          "pacific",
+          "workers",
+          "serangoon"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "racial-conflict",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "separation-interview",
+          "east-asia-summit",
+          "university",
+          "memoir-homes"
+        ],
+        "hybrid": [
+          "separation-interview",
+          "east-asia-summit",
+          "university",
+          "memoir-homes",
+          "workers"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "china-outlook",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "pacific",
+          "trade",
+          "memoir-homes",
+          "east-asia-summit",
+          "separation-interview"
+        ],
+        "hybrid": [
+          "pacific",
+          "trade",
+          "east-asia-summit",
+          "memoir-homes",
+          "separation-interview"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "integration",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "integration"
+        ],
+        "hybrid": [
+          "integration",
+          "memoir-homes",
+          "mandarin",
+          "memoir-school",
+          "serangoon"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "workforce-buffer",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "workers",
+          "trade"
+        ],
+        "hybrid": [
+          "trade",
+          "workers",
+          "population",
+          "pacific",
+          "memoir-homes"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 0.5
+        }
+      }
+    },
+    {
+      "id": "demography",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "population",
+          "working-language"
+        ],
+        "hybrid": [
+          "population",
+          "working-language",
+          "trade",
+          "memoir-homes",
+          "pacific"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "language-follow-up",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "mandarin",
+          "working-language",
+          "memoir-school",
+          "memoir-homes",
+          "integration"
+        ],
+        "hybrid": [
+          "mandarin",
+          "working-language",
+          "memoir-school",
+          "integration",
+          "memoir-homes"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 1.0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    {
+      "id": "modern-ai",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "integration",
+          "workers",
+          "university",
+          "pacific",
+          "trade"
+        ],
+        "hybrid": [
+          "integration",
+          "pacific",
+          "workers",
+          "university",
+          "trade"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 0.3333333333333333
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 0.25
+        }
+      }
+    },
+    {
+      "id": "career-advice",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "memoir-homes",
+          "separation-interview",
+          "trade"
+        ],
+        "hybrid": [
+          "memoir-homes",
+          "separation-interview",
+          "trade",
+          "university",
+          "pacific"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 0.0,
+          "mrr": 0
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 0.25
+        }
+      }
+    },
+    {
+      "id": "false-premise",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "mandarin",
+          "working-language",
+          "memoir-school",
+          "serangoon",
+          "university"
+        ],
+        "hybrid": [
+          "mandarin",
+          "working-language",
+          "memoir-school",
+          "serangoon",
+          "pacific"
+        ]
+      },
+      "metrics": {
+        "bm25": {
+          "recall": 1.0,
+          "mrr": 0.5
+        },
+        "hybrid": {
+          "recall": 1.0,
+          "mrr": 0.5
+        }
+      }
+    },
+    {
+      "id": "missing-evidence",
+      "split": "holdout",
+      "rankings": {
+        "bm25": [
+          "pacific",
+          "serangoon",
+          "separation-interview",
+          "memoir-school",
+          "east-asia-summit"
+        ],
+        "hybrid": [
+          "serangoon",
+          "separation-interview",
+          "pacific",
+          "memoir-school",
+          "integration"
+        ]
+      },
+      "metrics": {
+        "bm25": null,
+        "hybrid": null
+      }
+    }
+  ]
+}

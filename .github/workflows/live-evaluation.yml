@@ -1,0 +1,40 @@
+name: Live Gemini evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini API model
+        type: choice
+        default: gemini-3.6-flash
+        options:
+          - gemini-3.6-flash
+          - gemini-3.8-flash
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Run the benchmark against Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LKY_MODEL: ${{ inputs.model }}
+        run: |
+          test -n "$GEMINI_API_KEY" || { echo "GEMINI_API_KEY repository secret is required"; exit 1; }
+          python -m lky_chat.evaluate live --model "$LKY_MODEL" --output .runs/live-evaluation.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-evaluation
+          path: .runs/live-evaluation.json
+          if-no-files-found: ignore
