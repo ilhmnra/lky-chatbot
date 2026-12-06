@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Would Lee Kuan Yew Do?</title>
+  <link href="/style.css" rel="stylesheet">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="site-name" href="/">The LKY Record</a>
+    <a class="repo" href="https://github.com/ilhmnra/lky-chatbot">Source code <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="layout">
+    <aside class="introduction">
+      <h1>What would<br>Lee Kuan Yew do?</h1>
+      <p>An English-language historical simulation drawing on Lee’s speeches, memoirs, articles and interviews.</p>
+      <p class="boundary">First-person responses are generated. Original words appear in the source notes.</p>
+      <nav id="examples" aria-label="Recorded chats" hidden>
+        <h2>Recorded chats</h2>
+        <div id="example-list"></div>
+      </nav>
+    </aside>
+    <section class="interview" aria-labelledby="conversation-label">
+      <div class="interview-header">
+        <h2 id="conversation-label">Conversation</h2>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <div id="messages" role="log" aria-relevant="additions">
+        <p class="empty" id="empty">Ask about a historical decision or a dilemma you’re weighing.</p>
+      </div>
+      <form id="ask-form">
+        <label for="question">Your question</label>
+        <div class="composer">
+          <textarea id="question" rows="2" maxlength="600" placeholder="Why was English chosen as a working language?" required></textarea>
+          <button id="ask" type="submit">Ask <span aria-hidden="true">↑</span></button>
+        </div>
+        <p id="status" role="status"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
