@@ -65,7 +65,7 @@ def digest(path):
 def evaluate_live(args):
     baseline_path = ROOT / "results/live-evaluation.json"
     all_suites = ("regression", "fresh") if args.suite == "all" else (args.suite,)
-    model = Gemini(args.model)
+    model = Gemini(args.model, min_interval=5)
     result = {
         "model": args.model,
         "retrieval": args.retrieval,
@@ -118,7 +118,8 @@ def evaluate_live(args):
             print(f"{suite}/{case['id']}: {row.get('result', {}).get('grounding_status', row.get('error'))}",
                   flush=True)
             write_report(args.output, result)
-    return int(any("error" in row for row in result["cases"]))
+    return int(any("error" in row or row["result"]["grounding_status"] == "review_unavailable"
+                   for row in result["cases"]))
 
 
 def main():

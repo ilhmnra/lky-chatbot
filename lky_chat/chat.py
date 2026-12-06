@@ -38,8 +38,10 @@ class ChatUnavailable(Exception):
 
 
 class Gemini:
-    def __init__(self, name=DEFAULT_MODEL):
+    def __init__(self, name=DEFAULT_MODEL, *, min_interval=0):
         self.name = name
+        self.min_interval = min_interval
+        self.last_request = 0
         if re.fullmatch(r"gemini-[a-zA-Z0-9.-]+", name) is None:
             raise ValueError("Expected a Gemini API model ID")
 
@@ -62,6 +64,11 @@ class Gemini:
             data=content, headers={"Content-Type": "application/json", "x-goog-api-key": key},
         )
         for attempt, timeout in enumerate((60, 105)):
+            delay = self.min_interval - (time.monotonic() - self.last_request)
+            if delay > 0:
+                time.sleep(delay)
+            self.last_request = time.monotonic()
+            retry_delay = 3
             try:
                 with urlopen(request, timeout=timeout) as result:
                     response = json.load(result)
@@ -71,6 +78,9 @@ class Gemini:
                 parts = candidate["content"]["parts"]
                 return json.loads("".join(part["text"] for part in parts if not part.get("thought")))
             except HTTPError as error:
+                if error.code == 429:
+                    header = error.headers.get("Retry-After", "")
+                    retry_delay = min(max(int(header), 5), 60) if header.isdecimal() else 15
                 error.close()
                 if error.code not in {429, 500, 502, 503, 504} or attempt:
                     raise ChatUnavailable(f"Gemini returned HTTP {error.code}.") from None
@@ -83,7 +93,7 @@ class Gemini:
                     raise ChatUnavailable(f"The Gemini connection failed ({reason}).") from None
             except (KeyError, IndexError, TypeError, ValueError):
                 raise ChatUnavailable("Gemini returned an unreadable answer.") from None
-            time.sleep(3)
+            time.sleep(retry_delay)
 
 
 def validate_answer(answer, documents):
@@ -169,7 +179,12 @@ class Chat:
             trace["reviews"].append({"units": units, **report})
             if report["passed"]:
                 status = "reviewed" if allow_rewrite else "revised_and_reviewed"
-                return self._result(candidate, documents, status)
+                result = self._result(candidate, documents, status)
+                result["evidence"] = list({
+                    (anchor["source_id"], anchor["span"]): anchor
+                    for check in report["checks"] for anchor in check["evidence"]
+                }.values())
+                return result
             if not report["rewrite"]:
                 break
             try:

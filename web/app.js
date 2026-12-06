@@ -32,7 +32,10 @@ function addTurn(question, answer, recorded = false) {
   empty.hidden = true;
   const item = element('article', 'turn');
   item.append(element('p', 'question', question));
-  const label = labels[answer.angle] + (recorded ? ' · Recorded' : '');
+  const angleLabel = answer.grounding_status === 'review_unavailable'
+    ? 'Evidence check unavailable'
+    : labels[answer.angle];
+  const label = angleLabel + (recorded ? ' · Recorded' : '');
   item.append(element('p', 'answer-label', label));
   const sources = new Map(answer.sources.map((source, index) => [source.id, { ...source, index: index + 1 }]));
   for (const point of answer.points) {
@@ -52,6 +55,11 @@ function addTurn(question, answer, recorded = false) {
       entry.append(link, element('p', 'source-meta', source.date + ' · ' + source.publisher + ' · ' + source.kind));
       if (source.quote) entry.append(element('blockquote', '', source.quote));
       entry.append(element('p', 'source-meta', source.locator));
+      const noteSpans = (answer.evidence || []).filter(anchor => anchor.source_id === source.id && anchor.field === 'note');
+      if (noteSpans.length) {
+        entry.append(element('p', 'source-meta', 'Passages used from the editorial source note'));
+        for (const anchor of noteSpans) entry.append(element('blockquote', '', anchor.span));
+      }
       list.append(entry);
     }
     sourceNotes.append(list);

@@ -5,9 +5,13 @@ flowchart LR
     Q["Question and prior user questions"] --> R["BM25 and local BGE search"]
     S["Dated primary-source records"] --> R
     R --> F["Reciprocal rank fusion"]
-    F --> G["Top five records and Gemini JSON response"]
-    G --> V["Validate answer type and source IDs"]
-    V --> A["First-person answer and source notes"]
+    F --> G["Top five records and Gemini draft"]
+    G --> V["Independently review every numbered sentence"]
+    V --> P["Check source IDs, coverage, and exact evidence spans"]
+    P -->|Pass| A["First-person answer and source notes"]
+    P -->|Repairable failure| W["One revised draft"]
+    W --> V
+    P -->|Unresolved failure| U["Evidence-limit response"]
 ~~~
 
 ## Design decisions
@@ -19,7 +23,9 @@ flowchart LR
 | Follow-ups | A referential question such as “What about…” also searches the immediately preceding question. Both earlier prompts can clarify the model's context. Historical claims still require source evidence. |
 | Generation | Gemini 3.1 Flash-Lite returns a typed answer and source IDs for each paragraph. The user payload uses `question`, `previous_questions`, and `sources`. The model's structured output includes an angle and one or two cited paragraphs, or one evidence-limit response. |
 | Validation | Python rejects unknown or unretrieved citation IDs, raw model-generated URLs, invalid answer types, and missing citations. The UI attaches metadata from the source catalog. For an insufficient-evidence decision, the program renders fixed wording to avoid adding unsupported details. Valid IDs show provenance. The source audit checks semantic support. |
-| Failure | Without a key the UI offers replay. An unavailable model shows an explicit error, and invalid citations prevent that generated answer from appearing. Transient provider failures receive bounded retries. |
+| Source review | A separate request checks every clause in each numbered sentence. A supported sentence needs an exact span from its cited record. An interpretation needs both a documented observation and a clearly hypothetical application. Python verifies coverage and literal span membership; the model judges whether the evidence entails the claim. |
+| Revision | The reviewer can suggest one draft when it finds a problem. That draft goes through the same review with further rewriting disabled. An invalid or unavailable review and an unresolved revision withhold the draft. |
+| Failure | Without a key the UI offers replay. Transient provider failures receive bounded retries. A verifier outage is recorded separately from an evidence-based abstention. |
 
 ## Retrieval benchmark
 
@@ -36,6 +42,8 @@ The selection case about Lee's childhood school transfer illustrates the trade-o
 
 ## Answer review
 
-The live runner records the exact questions, the selected retrieval method, the returned paragraphs and their source IDs, and hashes of the prompt and corpus. Automated angle matching checks the declared type. A separate human-readable audit compares each paragraph to its cited evidence and checks that the answer handles the case-specific premise or boundary. Results from this small benchmark describe the submitted run.
+For the paired regression, the runner takes the original 16 questions' saved drafts and exact retrieved source packs from the previous evaluation. It uses the same Gemini model to review them. This isolates the effect of the verifier and the one allowed rewrite. Eight fresh cases run through the full pipeline using the expanded corpus and the updated interpretation prompt. Their expectations were recorded before generation.
 
-[Answer audit](evaluation.md) · [Live answer trace](../results/live-evaluation.json)
+The runner records prompts and corpus hashes, the original candidate, verdicts, evidence spans, any revision, the delivered response, and elapsed time. The answer audit separately checks substantive coverage and historical precision against the source. The audit retains unanswered questions in the denominator.
+
+[Baseline answer audit](evaluation.md) · [Baseline answer trace](../results/live-evaluation.json) · [Generation prompt](../prompts/chat-system.txt) · [Verifier prompt](../prompts/verify-system.txt)

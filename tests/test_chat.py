@@ -135,6 +135,9 @@ class GroundingTests(unittest.TestCase):
         result = Chat(self.index, model, "bm25").answer(self.question, trace=trace)
         self.assertEqual(result["grounding_status"], "revised_and_reviewed")
         self.assertEqual(result["points"], self.good["points"])
+        self.assertEqual(result["evidence"], [{
+            "source_id": self.source["id"], "field": "quote", "span": self.source["quote"],
+        }])
         self.assertEqual(len(model.requests), 3)
         self.assertFalse(model.requests[-1]["allow_rewrite"])
         self.assertEqual(trace["reviews"][0]["checks"][0]["verdict"], "overstates")

@@ -98,5 +98,12 @@ def validate_review(report, units, answer, documents, *, allow_rewrite):
         raise ValueError("The verifier left one or more sentences unchecked.")
     passed = all(check["verdict"] in ("supported", "inference") for check in verified)
     if passed and answer["angle"] == "interpretation":
-        passed = {check["verdict"] for check in verified} == {"supported", "inference"}
+        dated = any(
+            check["verdict"] == "supported"
+            and any(re.search(r"\b" + re.escape(sources[anchor["source_id"]]["date"][:4]) + r"\b",
+                              unit_by_id[check["unit"]]["text"])
+                    for anchor in check["evidence"])
+            for check in verified
+        )
+        passed = dated and any(check["verdict"] == "inference" for check in verified)
     return {"checks": verified, "passed": passed, "rewrite": rewrite if allow_rewrite else []}
