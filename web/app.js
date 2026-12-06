@@ -7,10 +7,10 @@ const reset = document.querySelector('#reset');
 const exampleList = document.querySelector('#example-list');
 const empty = document.querySelector('#empty');
 const titles = {
-  separation: 'Separation from Malaysia',
-  'working-language': 'A shared working language',
+  'trade-diversification': 'Trade after independence',
+  'racial-conflict': 'The risk of communal conflict',
   'language-follow-up': 'A language follow-up',
-  'modern-ai': 'A modern AI dilemma',
+  'career-advice': 'Choosing what to study',
   'missing-evidence': 'An unsupported quotation',
 };
 const labels = {

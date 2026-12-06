@@ -10,6 +10,7 @@ from .retrieval import ROOT, search_query
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
 DEFAULT_RETRIEVAL = "hybrid"
 ANGLES = {"documented", "interpretation", "insufficient"}
+INSUFFICIENT_TEXT = "The available record gives me too little to answer that."
 ANSWER_SCHEMA = {
     "type": "object",
     "properties": {
@@ -135,10 +136,13 @@ class Chat:
                 answer = validate_answer(response, documents)
             except ValueError as error:
                 raise ChatUnavailable(f"The answer could not be shown. {error}.") from None
+            if answer["angle"] == "insufficient":
+                # Keep the model's decision; avoid publishing unsupported details in its explanation.
+                answer["points"] = [{"text": INSUFFICIENT_TEXT, "source_ids": []}]
         else:
             answer = {
                 "angle": "insufficient",
-                "points": [{"text": "The available record gives me too little to answer that.", "source_ids": []}],
+                "points": [{"text": INSUFFICIENT_TEXT, "source_ids": []}],
             }
         cited = {key for point in answer["points"] for key in point["source_ids"]}
         return {

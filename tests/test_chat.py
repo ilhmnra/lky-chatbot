@@ -1,6 +1,6 @@
 import unittest
 
-from lky_chat.chat import Chat, ChatUnavailable, validate_answer
+from lky_chat.chat import Chat, ChatUnavailable, INSUFFICIENT_TEXT, validate_answer
 from lky_chat.evaluate import load_cases, measure
 from lky_chat.retrieval import SourceIndex, load_sources, search_query
 
@@ -74,6 +74,14 @@ class ChatTests(unittest.TestCase):
             validate_answer({"angle": "insufficient", "points": [
                 {"text": "I cannot support a verbatim quote.", "source_ids": ["trade"]}
             ]}, self.documents)
+
+    def test_insufficient_does_not_relay_an_unverified_explanation(self):
+        model = StubModel({"angle": "insufficient", "points": [
+            {"text": "I never wrote a diary during the separation.", "source_ids": []}
+        ]})
+        result = Chat(self.index, model, "bm25").answer("Did you write a diary during the separation?")
+        self.assertEqual(result["points"], [{"text": INSUFFICIENT_TEXT, "source_ids": []}])
+        self.assertFalse(result["sources"])
 
     def test_sizes_history_and_queries(self):
         chat = Chat(self.index, StubModel(None), "bm25")
