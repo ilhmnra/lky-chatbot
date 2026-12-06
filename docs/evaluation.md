@@ -53,3 +53,27 @@ A grounded, substantive answer has to answer the question, preserve each materia
 Targets were set before generation at 13 of 15 answerable regression cases, five of six fresh answerable cases, and correct abstention on both fresh unsupported questions.
 
 The first live verifier caught overclaims about the language campaign and foreign labor but hit five rate-limited cases. Later attempts paced requests and stopped asking the model to retype evidence. The verifier instead selects IDs for spans cut directly from the source. A separate comparison checks that every selected ID resolves to the cited record and every sentence receives a verdict. [First verifier run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47615325154) · [Paced run with copied spans](https://github.com/ilhmnra/lky-chatbot/actions/runs/47615564996)
+
+### Observed results
+
+| Measure | Recorded baseline | Indexed verification |
+| --- | ---: | ---: |
+| Answer coverage on the 15 answerable regression cases | 15/15 | 14/15 |
+| Source grounding on those cases | 8/15 | 12/15 |
+| Grounding plus the decision requirement on those cases | 7/15 | 11/15 |
+| Correct abstention on the unsupported regression case | 1/1 | 1/1 |
+| Coverage on the six fresh answerable cases | — | 6/6 |
+| Full source and decision checks on the six fresh answerable cases | — | 5/6 |
+| Correct abstention on the two fresh unsupported cases | — | 2/2 |
+
+The verifier improved grounding and met the fresh-case targets. The stricter regression target was missed by two cases. One Gemini review returned an incomplete response during the national AI service case. The app withheld the answer and the workflow exited with a failure status after saving the 24-case trace.
+
+| Remaining issue | Source audit finding |
+| --- | --- |
+| Working language | The rewrite still attributes a cultural-roots objective to the decision to retain mother tongues. The supplied record establishes their complementary role. |
+| Language follow-up | The rewrite corrects the unsupported “mandated” claim. It still infers an effect on social fragmentation from evidence of different dialects and the campaign's stated aim. |
+| National AI service | The review response was incomplete. The app displayed its evidence-limit message. |
+| Study choices | The revised advice cites a 2003 observation and offers a practical choice. Its condition, “if I were in your position,” gives no circumstance that would change the recommendation. |
+| Ministerial pay, fresh | The reply explains that pay removed one obstacle. It omits the prewritten check's additional point about active recruitment. |
+
+The school-switch example shows a correction the system made before displaying the answer. It removed January 1930 from the request and attached it to the documented transfer. The stricter comparisons keep the original drafts, reviewed outputs, and rejected responses available in the trace. [Recorded examples](chat-examples.md) · [Final run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47616643447) · [Full reviewed trace](../results/grounding-evaluation.json) · [Fresh evaluation cases](../data/fresh-evaluation.json)

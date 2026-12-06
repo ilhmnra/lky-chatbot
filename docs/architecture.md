@@ -46,4 +46,4 @@ For the paired regression, the runner takes the original 16 questions' saved dra
 
 The runner records prompts and corpus hashes, the original candidate, verdicts, evidence spans, any revision, the delivered response, and elapsed time. The answer audit separately checks substantive coverage and historical precision against the source. The audit retains unanswered questions in the denominator.
 
-[Baseline answer audit](evaluation.md) · [Baseline answer trace](../results/live-evaluation.json) · [Generation prompt](../prompts/chat-system.txt) · [Verifier prompt](../prompts/verify-system.txt)
+[Answer audit](evaluation.md) · [24-case trace](../results/grounding-evaluation.json) · [Baseline answer trace](../results/live-evaluation.json) · [Generation prompt](../prompts/chat-system.txt) · [Verifier prompt](../prompts/verify-system.txt)

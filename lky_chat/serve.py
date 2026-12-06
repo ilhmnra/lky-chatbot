@@ -62,7 +62,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif self.path == "/api/examples":
             report = ROOT / "results/grounding-evaluation.json"
             if report.is_file():
-                selected = {"working-language", "language-follow-up", "salary-guarantee",
+                selected = {"school-switch", "faith-before-security", "first-stroke", "salary-follow-up",
                             "digital-coalition", "unpublished-letter"}
             else:
                 report = ROOT / "results/live-evaluation.json"

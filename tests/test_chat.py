@@ -193,6 +193,16 @@ class GroundingTests(unittest.TestCase):
                                                 [records["memoir-school"]["note"]]))
         self.assertFalse(precision_issue("I moved schools in January 1930.", [records["memoir-school"]["note"]]))
 
+    def test_published_citation_uses_the_reviewed_passage(self):
+        draft = {"angle": "documented", "points": [
+            {"text": "English offered a common language.", "source_ids": ["mandarin"]}
+        ]}
+        payload = {"question": self.question, "previous_questions": [],
+                   "sources": [self.source, self.index.documents["mandarin"]]}
+        result = Chat(self.index, ScriptedModel(self.review())).review_answer(payload, draft)
+        self.assertEqual(result["points"][0]["source_ids"], ["working-language"])
+        self.assertEqual([record["id"] for record in result["sources"]], ["working-language"])
+
     def test_provider_error_does_not_publish_the_draft(self):
         result = Chat(self.index, ScriptedModel(self.good, ChatUnavailable("Provider unavailable.")),
                       "bm25").answer(self.question)

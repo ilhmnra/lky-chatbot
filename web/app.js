@@ -9,9 +9,10 @@ const empty = document.querySelector('#empty');
 const titles = {
   'trade-diversification': 'Trade after independence',
   'racial-conflict': 'The risk of communal conflict',
-  'working-language': 'Choosing a working language',
-  'language-follow-up': 'A language policy follow-up',
-  'salary-guarantee': 'Recruiting public leaders',
+  'school-switch': 'The school transfer',
+  'faith-before-security': 'A recollection of family life',
+  'first-stroke': 'Two dates in a eulogy',
+  'salary-follow-up': 'Recruiting public leaders',
   'digital-coalition': 'A small state and a digital coalition',
   'unpublished-letter': 'An unsupported private letter',
   'false-premise': 'Correcting a false premise',

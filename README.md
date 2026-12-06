@@ -5,7 +5,7 @@ An English-language historical simulation that answers in the first person and g
 ## Review the submission
 
 - [Recorded chats and source links](docs/chat-examples.md)
-- [Answer audit](docs/evaluation.md) and [final live run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47614276255)
+- [Answer audit](docs/evaluation.md), [24-case trace](results/grounding-evaluation.json), and [live run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47616643447)
 - [Retrieval results](results/retrieval.json) and [the benchmark questions](data/evaluation.json)
 - [Original source catalog](data/sources.json) and [three added primary records](data/additional-sources.json)
 - [Generation prompt](prompts/chat-system.txt) and [source review prompt](prompts/verify-system.txt)
