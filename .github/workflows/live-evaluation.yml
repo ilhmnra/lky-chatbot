@@ -10,6 +10,10 @@ on:
         options:
           - gemini-3.6-flash
           - gemini-3.8-flash
+      smoke:
+        description: Run five representative cases
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,9 +33,12 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           LKY_MODEL: ${{ inputs.model }}
+          LKY_SMOKE: ${{ inputs.smoke }}
         run: |
           test -n "$GEMINI_API_KEY" || { echo "GEMINI_API_KEY repository secret is required"; exit 1; }
-          python -m lky_chat.evaluate live --model "$LKY_MODEL" --output .runs/live-evaluation.json
+          args=()
+          if [ "$LKY_SMOKE" = 'true' ]; then args+=(--smoke); fi
+          python -m lky_chat.evaluate live --model "$LKY_MODEL" --output .runs/live-evaluation.json "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -62,6 +62,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--retrieval", choices=METHODS, default=DEFAULT_RETRIEVAL)
+    parser.add_argument("--smoke", action="store_true", help="Use five representative live cases")
     args = parser.parse_args()
     cases = load_cases()
     index = SourceIndex(load_sources(), semantic=args.stage == "retrieval" or args.retrieval == "hybrid")
@@ -80,7 +81,10 @@ def main():
         "corpus_sha256": hashlib.sha256((ROOT / "data/sources.json").read_bytes()).hexdigest(),
         "cases": [],
     }
+    smoke_ids = {"separation", "working-language", "language-follow-up", "modern-ai", "missing-evidence"}
     for case in cases:
+        if args.smoke and case["id"] not in smoke_ids:
+            continue
         row = {"id": case["id"], "question": case["question"],
                "previous_questions": case.get("previous_questions", []),
                "expected_angle": case["angle"]}

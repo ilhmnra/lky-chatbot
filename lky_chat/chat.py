@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import socket
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -49,8 +48,8 @@ class Gemini:
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": json.dumps(payload, ensure_ascii=False)}]}],
             "generationConfig": {
-                "temperature": 0.2,
                 "maxOutputTokens": 2500,
+                "thinkingConfig": {"thinkingLevel": "low"},
                 "responseMimeType": "application/json",
                 "responseJsonSchema": ANSWER_SCHEMA,
             },
@@ -59,9 +58,9 @@ class Gemini:
             f"https://generativelanguage.googleapis.com/v1beta/models/{self.name}:generateContent",
             data=content, headers={"Content-Type": "application/json", "x-goog-api-key": key},
         )
-        for attempt in range(3):
+        for attempt, timeout in enumerate((60, 105)):
             try:
-                with urlopen(request, timeout=45) as result:
+                with urlopen(request, timeout=timeout) as result:
                     response = json.load(result)
                 candidate = response["candidates"][0]
                 if candidate.get("finishReason") != "STOP":
@@ -69,14 +68,19 @@ class Gemini:
                 parts = candidate["content"]["parts"]
                 return json.loads("".join(part["text"] for part in parts if not part.get("thought")))
             except HTTPError as error:
-                if error.code not in {429, 500, 502, 503, 504} or attempt == 2:
+                error.close()
+                if error.code not in {429, 500, 502, 503, 504} or attempt:
                     raise ChatUnavailable(f"Gemini returned HTTP {error.code}.") from None
-            except (URLError, socket.timeout):
-                if attempt == 2:
-                    raise ChatUnavailable("The Gemini request timed out or could not connect.") from None
+            except TimeoutError:
+                if attempt:
+                    raise ChatUnavailable("The Gemini request timed out.") from None
+            except URLError as error:
+                if attempt:
+                    reason = type(error.reason).__name__
+                    raise ChatUnavailable(f"The Gemini connection failed ({reason}).") from None
             except (KeyError, IndexError, TypeError, ValueError):
                 raise ChatUnavailable("Gemini returned an unreadable answer.") from None
-            time.sleep(2 ** attempt * 2)
+            time.sleep(3)
 
 
 def validate_answer(answer, documents):
