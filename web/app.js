@@ -9,7 +9,7 @@ const empty = document.querySelector('#empty');
 const titles = {
   'trade-diversification': 'Trade after independence',
   'racial-conflict': 'The risk of communal conflict',
-  'language-follow-up': 'A language follow-up',
+  'false-premise': 'Correcting a false premise',
   'career-advice': 'Choosing what to study',
   'missing-evidence': 'An unsupported quotation',
 };

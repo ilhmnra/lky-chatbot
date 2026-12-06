@@ -65,7 +65,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.json_response(200, {"cases": []})
                 return
             evidence = json.loads(report.read_text(encoding="utf-8"))
-            selected = {"trade-diversification", "racial-conflict", "language-follow-up", "career-advice", "missing-evidence"}
+            selected = {"trade-diversification", "racial-conflict", "false-premise", "career-advice", "missing-evidence"}
             self.json_response(200, {
                 "model": evidence["model"],
                 "cases": [row for row in evidence["cases"] if row["id"] in selected and "result" in row],

@@ -4,6 +4,8 @@ An English-language historical simulation that answers in the first person and g
 
 ## Review the submission
 
+- [Recorded chats and source links](docs/chat-examples.md)
+- [Answer audit](docs/evaluation.md) and [final live run](https://github.com/ilhmnra/lky-chatbot/actions/runs/47614276255)
 - [Retrieval results](results/retrieval.json) and [the benchmark questions](data/evaluation.json)
 - [Source catalog](data/sources.json) and [the actual system prompt](prompts/chat-system.txt)
 - [Architecture and evaluation methodology](docs/architecture.md)
